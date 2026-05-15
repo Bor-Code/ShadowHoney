@@ -1,0 +1,6 @@
+server.key
+db/honeypot.db
+venv/
+__pycache__/
+*.pyc
+.env
