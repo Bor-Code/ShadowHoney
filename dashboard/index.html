@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Honeypot Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Orbitron:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+        :root {
+            --bg:#050810;--surface:#090d1a;--surface2:#0d1425;
+            --border:#1a2340;--border2:#243060;
+            --blue:#3b82f6;--blue-dim:#1d4ed8;--blue-glow:rgba(59,130,246,0.15);--blue-bright:#60a5fa;
+            --cyan:#22d3ee;--text:#e2e8f0;--text-dim:#64748b;--text-muted:#334155;
+            --danger:#f87171;--warn:#fb923c;--success:#34d399;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden;}
+        body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(59,130,246,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+        header{position:sticky;top:0;z-index:100;background:rgba(5,8,16,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;gap:16px;}
+        .logo{display:flex;align-items:center;gap:10px;}
+        .logo-icon{width:32px;height:32px;background:var(--blue-glow);border:1px solid var(--blue-dim);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+        .logo-text{font-family:'Orbitron',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.05em;}
+        .logo-text span{color:var(--blue);}
+        .hdiv{width:1px;height:20px;background:var(--border);}
+        .live{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--success);letter-spacing:0.1em;}
+        .live-dot{width:6px;height:6px;background:var(--success);border-radius:50%;animation:lp 2s ease infinite;}
+        @keyframes lp{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(52,211,153,.4);}50%{opacity:.6;box-shadow:0 0 0 4px rgba(52,211,153,0);}}
+        .htime{margin-left:auto;font-size:11px;color:var(--text-dim);}
+        main{position:relative;z-index:1;padding:28px 32px;max-width:1600px;margin:0 auto;}
+        .stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px;}
+        .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+        .stat-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+        .stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:0;transition:opacity .3s;}
+        .stat-card:hover::after{opacity:1;}
+        .stat-label{font-size:10px;letter-spacing:.12em;color:var(--text-dim);text-transform:uppercase;margin-bottom:12px;}
+        .stat-number{font-family:'Orbitron',sans-serif;font-size:36px;font-weight:800;color:var(--blue-bright);line-height:1;}
+        .stat-card.danger .stat-number{color:var(--danger);}
+        .stat-card.warn .stat-number{color:var(--warn);}
+        .stat-icon{position:absolute;right:16px;top:16px;font-size:20px;opacity:.15;}
+        .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+        .panel-wide{grid-column:1/-1;}
+        .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+        .panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+        .panel-title{font-family:'Orbitron',sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;}
+        .pdot{width:6px;height:6px;border-radius:50%;background:var(--blue);margin-right:2px;}
+        .pcount{margin-left:auto;font-size:10px;color:var(--text-dim);background:var(--surface2);border:1px solid var(--border);padding:2px 8px;border-radius:20px;}
+        table{width:100%;border-collapse:collapse;font-size:12px;}
+        thead th{padding:10px 20px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);background:var(--surface2);border-bottom:1px solid var(--border);font-weight:400;}
+        tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+        tbody tr:last-child{border-bottom:none;}
+        tbody tr:hover{background:var(--surface2);}
+        tbody td{padding:11px 20px;vertical-align:middle;}
+        .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;}
+        .bb{background:rgba(59,130,246,.1);color:var(--blue-bright);border:1px solid rgba(59,130,246,.2);}
+        .br{background:rgba(248,113,113,.1);color:var(--danger);border:1px solid rgba(248,113,113,.2);}
+        .bc{background:rgba(34,211,238,.1);color:var(--cyan);border:1px solid rgba(34,211,238,.2);}
+        .bar-wrap{display:flex;align-items:center;gap:10px;}
+        .bar{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden;max-width:80px;}
+        .bar-fill{height:100%;background:linear-gradient(90deg,var(--blue-dim),var(--blue));border-radius:2px;transition:width .6s ease;}
+        .bar-num{font-size:12px;color:var(--text-dim);min-width:24px;text-align:right;}
+        .sev-critical{color:var(--danger)}.sev-high{color:var(--warn)}.sev-medium{color:#facc15}.sev-low{color:var(--success)}
+        .chart-wrap{padding:20px;}
+        .empty{padding:40px 20px;text-align:center;color:var(--text-muted);font-size:12px;}
+        #map{height:420px;background:var(--surface2);}
+        .leaflet-container{background:#0a0f1e;}
+        ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">
+        <div class="logo-icon">🍯</div>
+        <div class="logo-text">HONEY<span>POT</span></div>
+    </div>
+    <div class="hdiv"></div>
+    <div class="live"><div class="live-dot"></div>CANLI</div>
+    <div class="htime" id="htime">—</div>
+</header>
+<main>
+    <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon">🔌</div><div class="stat-label">Toplam Bağlantı</div><div class="stat-number" id="s1">—</div></div>
+        <div class="stat-card"><div class="stat-icon">🔑</div><div class="stat-label">Şifre Denemesi</div><div class="stat-number" id="s2">—</div></div>
+        <div class="stat-card"><div class="stat-icon">⌨️</div><div class="stat-label">Komut</div><div class="stat-number" id="s3">—</div></div>
+        <div class="stat-card warn"><div class="stat-icon">⚠️</div><div class="stat-label">Tehlikeli Komut</div><div class="stat-number" id="s4">—</div></div>
+        <div class="stat-card danger"><div class="stat-icon">🚨</div><div class="stat-label">Alarm</div><div class="stat-number" id="s5">—</div></div>
+    </div>
+    <div class="panels">
+        <div class="panel panel-wide">
+            <div class="panel-header"><div class="pdot"></div><div class="panel-title">Saat Bazlı Saldırı Yoğunluğu</div></div>
+            <div class="chart-wrap"><canvas id="hourlyChart" height="70"></canvas></div>
+        </div>
+        <div class="panel">
+            <div class="panel-header"><div class="pdot"></div><div class="panel-title">En Çok Denenen Şifreler</div><div class="pcount" id="pwc">—</div></div>
+            <table><thead><tr><th>Şifre</th><th>Deneme</th></tr></thead><tbody id="pwt"><tr><td colspan="2" class="empty">Yükleniyor…</td></tr></tbody></table>
+        </div>
+        <div class="panel">
+            <div class="panel-header"><div class="pdot"></div><div class="panel-title">En Aktif Saldırganlar</div><div class="pcount" id="ipc">—</div></div>
+            <table><thead><tr><th>IP</th><th>Bağlantı</th><th>İlk Görülme</th></tr></thead><tbody id="ipt"><tr><td colspan="3" class="empty">Yükleniyor…</td></tr></tbody></table>
+        </div>
+        <div class="panel">
+            <div class="panel-header"><div class="pdot" style="background:var(--warn)"></div><div class="panel-title">Tehlikeli Komutlar</div></div>
+            <table><thead><tr><th>IP</th><th>Komut</th></tr></thead><tbody id="cmdt"><tr><td colspan="2" class="empty">Yükleniyor…</td></tr></tbody></table>
+        </div>
+        <div class="panel">
+            <div class="panel-header"><div class="pdot" style="background:var(--danger)"></div><div class="panel-title">Son Alarmlar</div></div>
+            <table><thead><tr><th>Seviye</th><th>Tür</th><th>IP</th></tr></thead><tbody id="altt"><tr><td colspan="3" class="empty">Yükleniyor…</td></tr></tbody></table>
+        </div>
+        <div class="panel panel-wide">
+            <div class="panel-header"><div class="pdot" style="background:var(--cyan)"></div><div class="panel-title">Saldırı Haritası</div></div>
+            <div id="map"></div>
+        </div>
+    </div>
+</main>
+<script>
+const API="http://localhost:5000";
+let chart=null;
+async function get(url){try{return await(await fetch(url)).json();}catch{return null;}}
+function tick(){document.getElementById("htime").textContent=new Date().toLocaleDateString("tr-TR")+" "+new Date().toLocaleTimeString("tr-TR");}
+setInterval(tick,1000);tick();
+async function loadStats(){const d=await get(`${API}/api/stats`);if(!d)return;document.getElementById("s1").textContent=d.total_connections;document.getElementById("s2").textContent=d.total_credentials;document.getElementById("s3").textContent=d.total_commands;document.getElementById("s4").textContent=d.dangerous_commands;document.getElementById("s5").textContent=d.total_alerts;}
+async function loadPw(){const d=await get(`${API}/api/top-passwords`);if(!d)return;document.getElementById("pwc").textContent=d.length;const max=d[0]?.count||1;document.getElementById("pwt").innerHTML=d.length?d.slice(0,8).map(r=>`<tr><td><span class="badge br">${r.password}</span></td><td><div class="bar-wrap"><div class="bar"><div class="bar-fill" style="width:${Math.round(r.count/max*100)}%"></div></div><span class="bar-num">${r.count}</span></div></td></tr>`).join(""):`<tr><td colspan="2" class="empty">Henüz veri yok</td></tr>`;}
+async function loadIPs(){const d=await get(`${API}/api/top-ips`);if(!d)return;document.getElementById("ipc").textContent=d.length;document.getElementById("ipt").innerHTML=d.length?d.slice(0,8).map(r=>`<tr><td><span class="badge bc">${r.src_ip}</span></td><td><span class="badge bb">${r.count}</span></td><td style="color:var(--text-dim);font-size:11px">${r.first_seen?r.first_seen.substring(0,16).replace("T"," "):"—"}</td></tr>`).join(""):`<tr><td colspan="3" class="empty">Henüz veri yok</td></tr>`;}
+async function loadCmds(){const d=await get(`${API}/api/dangerous-commands`);if(!d)return;document.getElementById("cmdt").innerHTML=d.length?d.slice(0,8).map(r=>`<tr><td><span class="badge bc">${r.src_ip}</span></td><td style="color:var(--warn);font-size:11px">${r.command.substring(0,40)}</td></tr>`).join(""):`<tr><td colspan="2" class="empty">Henüz veri yok</td></tr>`;}
+async function loadAlerts(){const d=await get(`${API}/api/alerts`);if(!d)return;document.getElementById("altt").innerHTML=d.length?d.slice(0,8).map(r=>`<tr><td><span class="sev-${r.severity}" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em">${r.severity}</span></td><td style="font-size:11px;color:var(--text-dim)">${r.alert_type}</td><td><span class="badge bb" style="font-size:10px">${r.src_ip||"—"}</span></td></tr>`).join(""):`<tr><td colspan="3" class="empty">Henüz alarm yok</td></tr>`;}
+async function loadHourly(){const d=await get(`${API}/api/hourly`);if(!d)return;if(chart)chart.destroy();const ctx=document.getElementById("hourlyChart").getContext("2d");const g=ctx.createLinearGradient(0,0,0,200);g.addColorStop(0,"rgba(59,130,246,0.3)");g.addColorStop(1,"rgba(59,130,246,0)");chart=new Chart(ctx,{type:"line",data:{labels:d.map(r=>r.hour),datasets:[{data:d.map(r=>r.count),borderColor:"#3b82f6",borderWidth:2,backgroundColor:g,fill:true,tension:0.4,pointBackgroundColor:"#3b82f6",pointRadius:4,pointHoverRadius:6}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{backgroundColor:"#0d1425",borderColor:"#1a2340",borderWidth:1,titleColor:"#64748b",bodyColor:"#60a5fa",padding:10}},scales:{x:{ticks:{color:"#475569",font:{family:"DM Mono",size:10}},grid:{color:"#1a2340"}},y:{ticks:{color:"#475569",font:{family:"DM Mono",size:10}},grid:{color:"#1a2340"}}}}});}
+
+// Harita
+const honeypotMap = L.map("map").setView([20,0], 2);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution:"CartoDB", subdomains:"abcd", maxZoom:19
+}).addTo(honeypotMap);
+const mapMarkers = [];
+
+async function loadMap(){
+    const d = await get(`${API}/api/map-points`);
+    if(!d) return;
+    mapMarkers.forEach(m => honeypotMap.removeLayer(m));
+    mapMarkers.length = 0;
+    d.forEach(p => {
+        if(p.lat === 0 && p.lon === 0) return;
+        const m = L.circleMarker([p.lat, p.lon], {
+            radius: Math.min(6 + p.count * 2, 20),
+            color:"#3b82f6", fillColor:"#60a5fa", fillOpacity:0.7, weight:1
+        }).addTo(honeypotMap);
+        m.bindPopup(`<b>${p.src_ip}</b><br>${p.country}<br>Bağlantı: ${p.count}`);
+        mapMarkers.push(m);
+    });
+}
+
+async function refresh(){await Promise.all([loadStats(),loadPw(),loadIPs(),loadCmds(),loadAlerts(),loadHourly()]);}
+refresh();
+setInterval(refresh,10000);
+loadMap();
+setInterval(loadMap,15000);
+</script>
+</body>
+</html>
