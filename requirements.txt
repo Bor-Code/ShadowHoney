@@ -1,0 +1,4 @@
+paramiko
+aiosqlite
+fastapi
+uvicorn
