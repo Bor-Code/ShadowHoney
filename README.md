@@ -1,10 +1,10 @@
-# 🍯 Honeypot — Siber Saldırı Tuzağı
+# Honeypot — Siber Saldırı Tuzağı
 
 Modern, katmanlı bir honeypot sistemi. SSH, HTTP ve FTP simülatörleri, gerçek zamanlı Telegram bildirimleri, interaktif dashboard ve Docker desteği ile gelir.
 
 ---
 
-## 📋 İçindekiler
+## İçindekiler
 
 - [Nedir Bu?](#nedir-bu)
 - [Mimari](#mimari)
@@ -96,10 +96,10 @@ SQLite tabanlı, asyncio uyumlu veri katmanı.
 
 Belirli eşikler aşıldığında Telegram üzerinden anlık bildirim gönderir.
 
-- 💀 Tehlikeli komut tespit edildiğinde
-- ⚠️ Hassas dosyaya erişim denemesinde (`/.env`, `/config.php`)
-- 🚨 Brute force saldırısı algılandığında
-- 👁 Yeni IP bağlandığında
+- Tehlikeli komut tespit edildiğinde
+- Hassas dosyaya erişim denemesinde (`/.env`, `/config.php`)
+- Brute force saldırısı algılandığında
+- Yeni IP bağlandığında
 
 ### Katman 4 — Analiz
 
