@@ -125,6 +125,13 @@ Belirli eşikler aşıldığında Telegram üzerinden anlık bildirim gönderir.
 
 ---
 
+## Ekran Görüntüleri
+
+![Dashboard 1](assets/dashboard1.png)
+![Dashboard 2](assets/dashboard2.png)
+
+---
+
 ## Kurulum
 
 ### Docker ile (Önerilen)
